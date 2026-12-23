@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dobry kierunek · 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Szlachetna, głęboka paleta: ciemna zieleń świerku, mosiądz/złoto i krem */
+      --bg-deep: #0e1c1a;
+      --bg-mid: #162a26;
+      --bg-glow: #213d37;
+      --cream: #f4efe6;
+      --muted: #b8c4be;
+      --brass: #d9b56c;
+      --brass-bright: #f0d290;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 50% 32%, rgba(217, 181, 108, 0.14) 0%, transparent 55%),
+        linear-gradient(165deg, var(--bg-deep) 0%, var(--bg-mid) 52%, var(--bg-glow) 100%);
+      color: var(--cream);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 300;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 28px 16px;
+      line-height: 1.7;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #sparkCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .card {
+      position: relative;
+      z-index: 2;
+      max-width: 480px;
+      width: 100%;
+      background: linear-gradient(
+        180deg,
+        rgba(22, 42, 38, 0.72) 0%,
+        rgba(14, 28, 26, 0.84) 100%
+      );
+      border: 1px solid rgba(217, 181, 108, 0.34);
+      border-radius: 26px;
+      padding: 48px 34px 40px;
+      text-align: center;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        0 30px 80px rgba(4, 10, 9, 0.58),
+        inset 0 1px 0 rgba(244, 239, 230, 0.12);
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        padding: 36px 22px 32px;
+        border-radius: 22px;
+      }
+    }
+
+    .eyebrow {
+      font-size: 0.65rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--brass);
+      margin-bottom: 12px;
+    }
+
+    .holiday-ornament {
+      color: var(--brass-bright);
+      font-size: 0.92rem;
+      letter-spacing: 0.42em;
+      margin-bottom: 18px;
+      text-shadow: 0 0 12px rgba(240, 210, 144, 0.55);
+      opacity: 0.9;
+    }
+
+    .click-prompt {
+      font-size: 0.8rem;
+      color: var(--brass-bright);
+      background: rgba(217, 181, 108, 0.12);
+      border: 1px dashed rgba(217, 181, 108, 0.45);
+      border-radius: 12px;
+      padding: 8px 14px;
+      margin: 0 auto 16px;
+      max-width: 360px;
+      line-height: 1.45;
+      font-weight: 400;
+    }
+
+    /* Interaktywny mosiężny kompas / róża wiatrów */
+    .compass-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0 auto 22px;
+      width: 148px;
+      height: 148px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+    }
+
+    .compass-ring {
+      position: relative;
+      width: 138px;
+      height: 138px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(217, 181, 108, 0.65);
+      background: radial-gradient(circle at 35% 30%, rgba(217, 181, 108, 0.12), rgba(10, 20, 18, 0.65) 70%);
+      box-shadow:
+        0 0 36px rgba(217, 181, 108, 0.16),
+        inset 0 0 22px rgba(217, 181, 108, 0.08);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .compass-ring::before {
+      content: '';
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 1px dashed rgba(217, 181, 108, 0.34);
+    }
+
+    .cardinal {
+      position: absolute;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .cardinal.n { top: 12px; left: 50%; transform: translateX(-50%); color: var(--brass-bright); }
+    .cardinal.s { bottom: 12px; left: 50%; transform: translateX(-50%); }
+    .cardinal.e { right: 14px; top: 50%; transform: translateY(-50%); }
+    .cardinal.w { left: 14px; top: 50%; transform: translateY(-50%); }
+
+    .needle {
+      width: 18px;
+      height: 82px;
+      position: relative;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 0 8px rgba(217, 181, 108, 0.45));
+    }
+
+    .needle-north {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-bottom: 41px solid var(--brass-bright);
+    }
+
+    .needle-south {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 41px solid rgba(184, 196, 190, 0.42);
+    }
+
+    .needle-pin {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cream);
+      border: 2px solid var(--bg-deep);
+      box-shadow: 0 0 10px rgba(240, 210, 144, 0.8);
+    }
+
+    h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 500;
+      font-size: clamp(2rem, 5.5vw, 2.55rem);
+      line-height: 1.18;
+      color: var(--cream);
+      margin-bottom: 16px;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--brass-bright);
+      font-weight: 400;
+    }
+
+    .direction-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .dir-btn {
+      background: rgba(217, 181, 108, 0.11);
+      border: 1.5px solid rgba(217, 181, 108, 0.42);
+      color: var(--cream);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 11px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .dir-btn:hover {
+      border-color: var(--brass-bright);
+      background: rgba(217, 181, 108, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .dir-btn.active {
+      background: linear-gradient(135deg, var(--brass-bright), var(--brass));
+      border-color: var(--cream);
+      color: #0e1c1a;
+      font-weight: 500;
+      box-shadow: 0 0 22px rgba(217, 181, 108, 0.45);
+      transform: scale(1.03);
+    }
+
+    .divider {
+      width: 56px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--brass), transparent);
+      margin: 0 auto 22px;
+      opacity: 0.65;
+    }
+
+    .wish-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.28rem;
+      color: var(--brass-bright);
+      margin-bottom: 8px;
+      min-height: 1.6em;
+      transition: opacity 0.3s ease;
+    }
+
+    .wish-main {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.28rem;
+      line-height: 1.6;
+      color: var(--cream);
+      margin-bottom: 14px;
+      min-height: 4.8em;
+      transition: opacity 0.3s ease;
+    }
+
+    .wish-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+      max-width: 370px;
+      margin: 0 auto 26px;
+    }
+
+    .signature-wrap {
+      padding-top: 16px;
+      border-top: 1px solid rgba(217, 181, 108, 0.24);
+      display: inline-block;
+      min-width: 150px;
+    }
+
+    .signature {
+      font-size: 0.72rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--brass);
+      font-weight: 400;
+    }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 0.65rem;
+      color: var(--muted);
+      opacity: 0.72;
+      letter-spacing: 0.04em;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sparkCanvas" aria-hidden="true"></canvas>
+
+  <main class="card">
+    <div class="eyebrow">Wesołych Świąt Bożego Narodzenia · 2026 / 2027</div>
+    <div class="holiday-ornament" aria-hidden="true">✧ ✦ ✧</div>
+
+    <div class="compass-wrap" onclick="nextDirection()" role="button" tabindex="0" aria-label="Obróć kompas i wybierz kierunek na 2027 rok" title="Kliknij, aby obrócić kompas">
+      <div class="compass-ring">
+        <span class="cardinal n">N</span>
+        <span class="cardinal e">E</span>
+        <span class="cardinal s">S</span>
+        <span class="cardinal w">W</span>
+        <div class="needle" id="compassNeedle">
+          <div class="needle-north"></div>
+          <div class="needle-south"></div>
+          <div class="needle-pin"></div>
+        </div>
+      </div>
+    </div>
+
+    <h1>Dobry <em>kierunek</em><br />na Nowy Rok 2027</h1>
+
+    <div class="click-prompt">
+      👇 Proszę kliknąć jeden z przycisków poniżej (lub sam kompas), aby odkryć życzenia
+    </div>
+
+    <div class="direction-tabs" role="tablist" aria-label="Kierunki życzeń">
+      <button class="dir-btn active" type="button" onclick="selectDirection(0)">✦ Spokój</button>
+      <button class="dir-btn" type="button" onclick="selectDirection(1)">✦ Decyzje</button>
+      <button class="dir-btn" type="button" onclick="selectDirection(2)">✦ Czas</button>
+      <button class="dir-btn" type="button" onclick="selectDirection(3)">✦ Sukcesy</button>
+    </div>
+
+    <div class="divider" aria-hidden="true"></div>
+
+    <div class="wish-title" id="wishTitle">Północ · Spokój</div>
+    <p class="wish-main" id="wishMain">
+      Życzę Panu spokojnych, ciepłych Świąt w gronie najbliższych — niech przy wigilijnym stole na chwilę zniknie codzienny pośpiech i zostaną tylko dobra rozmowa oraz uśmiech.
+    </p>
+    <p class="wish-sub" id="wishSub">
+      Z najlepszymi życzeniami świątecznymi i noworocznymi.
+    </p>
+
+    <div class="signature-wrap">
+      <div class="signature">Z wyrazami szacunku, Tamara</div>
+    </div>
+
+    <div class="hint" id="hintText">Wybrano 1 z 4 — proszę kliknąć kolejny przycisk, aby przeczytać więcej</div>
+  </main>
+
+  <script>
+    const directions = [
+      {
+        angle: 0,
+        title: 'Północ · Spokój',
+        text: 'Życzę Panu spokojnych, ciepłych Świąt w gronie najbliższych — niech przy wigilijnym stole na chwilę zniknie codzienny pośpiech i zostaną tylko dobra rozmowa oraz uśmiech.',
+        sub: 'Z najlepszymi życzeniami świątecznymi i noworocznymi.'
+      },
+      {
+        angle: 90,
+        title: 'Wschód · Trafne decyzje',
+        text: 'Niech w 2027 roku towarzyszą Panu jasna głowa, świetna intuicja i tylko życzliwi, rzetelni ludzie wokół — tacy, na których zawsze można polegać.',
+        sub: 'Oby każdy nowy projekt układał się po Pana myśli.'
+      },
+      {
+        angle: 180,
+        title: 'Południe · Czas dla siebie',
+        text: 'Życzę Panu przede wszystkim zdrowia oraz wielu wolnych chwil na odpoczynek, pasje i to, co sprawia Panu największą radość poza pracą.',
+        sub: 'Bo dobra energia i równowaga są najważniejsze.'
+      },
+      {
+        angle: 270,
+        title: 'Zachód · Nowe sukcesy',
+        text: 'Niech nadchodzący rok przyniesie satysfakcję z każdego osiągniętego celu, odwagę do śmiałych planów i wiele powodów do dumy.',
+        sub: 'Wszystkiego, co najlepsze na cały 2027 rok!'
+      }
+    ];
+
+    let currentIndex = 0;
+    const needle = document.getElementById('compassNeedle');
+    const wishTitle = document.getElementById('wishTitle');
+    const wishMain = document.getElementById('wishMain');
+    const wishSub = document.getElementById('wishSub');
+    const hintText = document.getElementById('hintText');
+    const buttons = document.querySelectorAll('.dir-btn');
+
+    function selectDirection(index) {
+      currentIndex = index;
+      const item = directions[index];
+      needle.style.transform = `rotate(${item.angle}deg)`;
+
+      buttons.forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+      });
+
+      wishTitle.style.opacity = '0';
+      wishMain.style.opacity = '0';
+      wishSub.style.opacity = '0';
+
+      setTimeout(() => {
+        wishTitle.textContent = item.title;
+        wishMain.textContent = item.text;
+        wishSub.textContent = item.sub;
+        hintText.textContent = `Wybrano ${index + 1} z 4 — proszę kliknąć kolejny przycisk, aby przeczytać więcej`;
+        wishTitle.style.opacity = '1';
+        wishMain.style.opacity = '1';
+        wishSub.style.opacity = '1';
+      }, 200);
+    }
+
+    function nextDirection() {
+      selectDirection((currentIndex + 1) % directions.length);
+    }
+
+    // Subtelny, zimowy śnieg i drobne złote iskierki
+    const canvas = document.getElementById('sparkCanvas');
+    const ctx = canvas.getContext('2d');
+    let w = 0;
+    let h = 0;
+    let particles = [];
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      const count = Math.min(95, Math.floor((w * h) / 11000));
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 2.1 + 0.6,
+        vy: Math.random() * 0.55 + 0.2,
+        vx: (Math.random() - 0.5) * 0.24,
+        gold: Math.random() > 0.68
+      }));
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, w, h);
+      for (const p of particles) {
+        p.y += p.vy;
+        p.x += p.vx + Math.sin(p.y * 0.012) * 0.14;
+        if (p.y > h + 4) { p.y = -4; p.x = Math.random() * w; }
+        if (p.x > w + 4) p.x = -4;
+        if (p.x < -4) p.x = w + 4;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.gold
+          ? 'rgba(217, 181, 108, 0.55)'
+          : 'rgba(244, 239, 230, 0.36)';
+        ctx.fill();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resize);
+    window.onload = function () {
+      resize();
+      animate();
+    };
+  </script>
+</body>
+</html>
